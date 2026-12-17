@@ -1,0 +1,2 @@
+# Committed without the private "source" notes; see scripts/strip_sources.py.
+mechanics.json filter=nosource

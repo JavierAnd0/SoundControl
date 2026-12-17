@@ -1,0 +1,8 @@
+target/
+shots/
+.DS_Store
+# Private working notes (kept on this Mac, not published)
+CLAUDE.md
+PLAN.md
+MECHANICS.md
+.unslop-anything/

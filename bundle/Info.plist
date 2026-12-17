@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+<key>CFBundleIdentifier</key><string>local.dev.soundcontrol</string>
+<key>CFBundleName</key><string>SoundControl</string>
+<key>CFBundleURLTypes</key>
+<array><dict>
+  <key>CFBundleURLName</key><string>local.dev.soundcontrol.link</string>
+  <key>CFBundleURLSchemes</key><array><string>soundcontrol</string></array>
+</dict></array>
+<key>CFBundleExecutable</key><string>soundcontrol</string>
+<key>CFBundlePackageType</key><string>APPL</string>
+<key>CFBundleShortVersionString</key><string>0.1.0</string>
+<key>LSMinimumSystemVersion</key><string>14.2</string>
+<key>LSUIElement</key><true/>
+<key>NSHighResolutionCapable</key><true/>
+<key>NSAudioCaptureUsageDescription</key><string>SoundControl runs your Mac's audio through its equalizer and effects before it reaches your speakers or headphones.</string>
+<key>NSBluetoothAlwaysUsageDescription</key><string>SoundControl lists your paired Bluetooth headphones and speakers so you can connect them from its device menus.</string>
+<key>NSLocalNetworkUsageDescription</key><string>SoundControl looks for AirPlay speakers and TVs on your network so you can play to them.</string>
+<key>NSBonjourServices</key><array><string>_airplay._tcp</string></array>
+</dict></plist>

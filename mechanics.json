@@ -1,0 +1,194 @@
+{
+  "version": 1,
+  "values": [
+    {
+      "name": "overdrive max multiplier",
+      "group": "volume",
+      "value": 4,
+      "unit": "x"
+    },
+    {
+      "name": "overdrive default multiplier",
+      "group": "volume",
+      "value": 1,
+      "unit": "x"
+    },
+    {
+      "name": "overdrive limiter attack",
+      "group": "volume",
+      "value": 0.025,
+      "unit": "s"
+    },
+    {
+      "name": "overdrive limiter release",
+      "group": "volume",
+      "value": 0.1,
+      "unit": "s"
+    },
+    {
+      "name": "overdrive safety ceiling",
+      "group": "volume",
+      "value": 0.995,
+      "unit": "linear"
+    },
+    {
+      "name": "eq band count",
+      "group": "equalizer",
+      "value": 10,
+      "unit": "bands"
+    },
+    {
+      "name": "eq band frequencies",
+      "group": "equalizer",
+      "value": "32,64,125,250,500,1000,2000,4000,8000,16000",
+      "unit": "Hz"
+    },
+    {
+      "name": "eq bandpass q divisor",
+      "group": "equalizer",
+      "value": 2.8,
+      "unit": "2Q"
+    },
+    {
+      "name": "eq min gain",
+      "group": "equalizer",
+      "value": -12.0,
+      "unit": "dB"
+    },
+    {
+      "name": "eq max gain",
+      "group": "equalizer",
+      "value": 12.0,
+      "unit": "dB"
+    },
+    {
+      "name": "eq factory preset count",
+      "group": "equalizer",
+      "value": 23,
+      "unit": "presets"
+    },
+    {
+      "name": "compressor lookahead frames",
+      "group": "compressor",
+      "value": 512,
+      "unit": "frames"
+    },
+    {
+      "name": "compressor attack rate",
+      "group": "compressor",
+      "value": 0.015,
+      "unit": "per_sample_44k"
+    },
+    {
+      "name": "compressor release rate",
+      "group": "compressor",
+      "value": 5e-07,
+      "unit": "per_sample_44k"
+    },
+    {
+      "name": "compressor max gain",
+      "group": "compressor",
+      "value": 100.0,
+      "unit": "linear"
+    },
+    {
+      "name": "compressor threshold floor",
+      "group": "compressor",
+      "value": 0.9,
+      "unit": "linear"
+    },
+    {
+      "name": "compressor output mix offset",
+      "group": "compressor",
+      "value": -0.15,
+      "unit": "linear"
+    },
+    {
+      "name": "compressor release accel max",
+      "group": "compressor",
+      "value": 200.0,
+      "unit": "multiplier"
+    },
+    {
+      "name": "magic boost active push",
+      "group": "compressor",
+      "value": 1.0,
+      "unit": "normalized"
+    },
+    {
+      "name": "balance min",
+      "group": "pan_balance",
+      "value": -1.0,
+      "unit": "normalized"
+    },
+    {
+      "name": "balance max",
+      "group": "pan_balance",
+      "value": 1.0,
+      "unit": "normalized"
+    },
+    {
+      "name": "meter falloff rate",
+      "group": "metering",
+      "value": 20.0,
+      "unit": "dB/s"
+    },
+    {
+      "name": "meter exp slope",
+      "group": "metering",
+      "value": 0.04477564857835981,
+      "unit": "1/dB"
+    },
+    {
+      "name": "meter exp scale",
+      "group": "metering",
+      "value": 1.007570579766528,
+      "unit": "normalized"
+    },
+    {
+      "name": "meter exp offset",
+      "group": "metering",
+      "value": -0.014587645157888678,
+      "unit": "normalized"
+    },
+    {
+      "name": "default sample rate",
+      "group": "audio",
+      "value": 44100,
+      "unit": "Hz"
+    },
+    {
+      "name": "timed mute default presets",
+      "group": "controls",
+      "value": "5m,15m,30m,1h,2h",
+      "unit": "duration",
+      "estimated": true
+    },
+    {
+      "name": "standard window width",
+      "group": "layout",
+      "value": 720,
+      "unit": "px",
+      "estimated": true
+    },
+    {
+      "name": "compact window width",
+      "group": "layout",
+      "value": 420,
+      "unit": "px",
+      "estimated": true
+    },
+    {
+      "name": "accent color hex",
+      "group": "theme",
+      "value": "#00B578",
+      "unit": "hex"
+    },
+    {
+      "name": "mute color hex",
+      "group": "theme",
+      "value": "#F60063",
+      "unit": "hex"
+    }
+  ]
+}
