@@ -22,9 +22,9 @@ pub struct MenuState {
 fn build_menu(s: &MenuState) -> Option<Menu> {
     use tray_icon::menu::{PredefinedMenuItem, Submenu};
     let menu = Menu::new();
-    let qc = Submenu::new("Quick Configs", true);
+    let qc = Submenu::new("Scenes", true);
     if s.quick_configs.is_empty() {
-        qc.append(&MenuItem::new("No Quick Configs Saved", false, None)).ok()?;
+        qc.append(&MenuItem::new("No Scenes Saved", false, None)).ok()?;
     }
     for n in &s.quick_configs {
         qc.append(&MenuItem::with_id(format!("qc:{n}"), n, true, None)).ok()?;

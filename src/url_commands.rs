@@ -5,7 +5,7 @@
 //! - `soundcontrol://mute?app=Output&state=on|off|toggle` (toggle when `state` is left out)
 //! - `soundcontrol://boost?app=Safari&state=on`
 //! - `soundcontrol://output?device=AirPods` and `soundcontrol://input?device=…` (name or nickname)
-//! - `soundcontrol://quickconfig?name=Work`
+//! - `soundcontrol://scene?name=Work` (old form: `quickconfig?name=`)
 //!
 //! `app` is a row: Output, Input, Sound Effects, or an application's name. Names ignore case.
 
@@ -102,7 +102,7 @@ pub fn parse(url: &str) -> Result<UrlCommand, String> {
         "mute" => Ok(UrlCommand::Mute { row: need("app")?, state: state()? }),
         "boost" => Ok(UrlCommand::Boost { row: need("app")?, state: state()? }),
         "output" | "input" => Ok(UrlCommand::Device { input: action == "input", name: need("device")? }),
-        "quickconfig" => Ok(UrlCommand::QuickConfig { name: need("name")? }),
+        "scene" | "quickconfig" => Ok(UrlCommand::QuickConfig { name: need("name")? }),
         _ => Err(format!("unknown action: {action}")),
     }
 }
@@ -179,6 +179,7 @@ mod tests {
         assert_eq!(parse("soundcontrol://boost/?app=Sound+Effects&state=ON").unwrap(), UrlCommand::Boost { row: "Sound Effects".into(), state: Switch::On });
         assert_eq!(parse("soundcontrol://output?device=AirPods%20Pro").unwrap(), UrlCommand::Device { input: false, name: "AirPods Pro".into() });
         assert_eq!(parse("soundcontrol://quickconfig?name=Work").unwrap(), UrlCommand::QuickConfig { name: "Work".into() });
+        assert_eq!(parse("soundcontrol://scene?name=Work").unwrap(), UrlCommand::QuickConfig { name: "Work".into() });
         // Mistakes come back as a reason, never a guess.
         assert!(parse("soundcontrol://volume?app=Music").is_err());
         assert!(parse("soundcontrol://volume?app=Music&value=loud").is_err());

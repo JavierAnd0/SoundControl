@@ -296,7 +296,7 @@ mod imp {
                 return Err(format!("{} is not installed", info.name));
             }
             let mut unit: AudioUnit = std::ptr::null_mut();
-            // shortcut: opens synchronously on the UI thread; an out-of-process AUv3 can take a moment.
+            // shortcut: opens synchronously on the UI thread; an out-of-process AUv3 can take a moment. Move it to a worker if adding a unit ever freezes the panel visibly.
             let st = unsafe { AudioComponentInstanceNew(comp, &mut unit) };
             if st != 0 || unit.is_null() {
                 return Err(format!("{} couldn't be opened (OSStatus {st})", info.name));
@@ -383,6 +383,7 @@ mod imp {
         }
 
         /// The unit ships its own (Cocoa) interface.
+        // shortcut: AUv2 Cocoa views only; AUv3-only units keep the sliders. Add the block-based kAudioUnitProperty_RequestViewController once an AUv3 plugin is installed to test it.
         pub fn has_window(&self) -> bool {
             let mut size = 0u32;
             unsafe { AudioUnitGetPropertyInfo(self.unit, PROP_COCOA_UI, SCOPE_GLOBAL, 0, &mut size, std::ptr::null_mut()) == 0 && size as usize >= std::mem::size_of::<CocoaViewInfo>() }

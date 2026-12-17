@@ -67,83 +67,58 @@ fn arrow_step(ui: &Ui, resp: &Response) -> f32 {
 }
 
 pub fn draw_pin_icon(painter: &Painter, center: Pos2, color: Color32, filled: bool) {
-    let s = Stroke::new(1.5_f32, color);
-    let head = Rect::from_center_size(pos2(center.x, center.y - 5.0), vec2(7.0, 2.2));
+    // Keep on top: a bar with an arrow rising to it; the arrow fills in when on.
+    let s = Stroke::new(1.6_f32, color);
+    painter.line_segment([pos2(center.x - 6.0, center.y - 6.0), pos2(center.x + 6.0, center.y - 6.0)], s);
+    let tip = pos2(center.x, center.y - 3.0);
+    let head = vec![tip, pos2(center.x + 4.0, center.y + 1.2), pos2(center.x - 4.0, center.y + 1.2)];
     if filled {
-        painter.rect_filled(head, 1.0, color);
-        painter.rect_filled(
-            Rect::from_center_size(pos2(center.x, center.y - 1.5), vec2(4.0, 5.0)),
-            0.8,
-            color,
-        );
-        painter.rect_filled(
-            Rect::from_center_size(pos2(center.x, center.y + 1.5), vec2(9.0, 2.0)),
-            1.0,
-            color,
-        );
+        painter.add(egui::Shape::convex_polygon(head, color, Stroke::NONE));
     } else {
-        painter.line_segment([pos2(center.x - 3.5, center.y - 5.5), pos2(center.x + 3.5, center.y - 5.5)], s);
-        painter.line_segment([pos2(center.x - 2.0, center.y - 5.0), pos2(center.x - 2.5, center.y + 1.0)], s);
-        painter.line_segment([pos2(center.x + 2.0, center.y - 5.0), pos2(center.x + 2.5, center.y + 1.0)], s);
-        painter.line_segment([pos2(center.x - 4.5, center.y + 1.5), pos2(center.x + 4.5, center.y + 1.5)], s);
+        painter.add(egui::Shape::closed_line(head, Stroke::new(1.4_f32, color)));
     }
-    painter.line_segment([pos2(center.x, center.y + 2.0), pos2(center.x, center.y + 6.5)], s);
+    painter.line_segment([pos2(center.x, center.y + 1.2), pos2(center.x, center.y + 6.5)], s);
 }
 
 pub fn draw_resize_toggle_icon(painter: &Painter, center: Pos2, color: Color32, compact: bool) {
-    let s = Stroke::new(1.5_f32, color);
-    if compact {
-        // Vertical capsule with outward left/right chevrons (< 0 >), matching Compact Mode header
-        let pill = Rect::from_center_size(center, vec2(6.5, 13.0));
-        painter.rect_stroke(pill, 3.0, s, egui::StrokeKind::Inside);
-        // Left chevron <
-        painter.line_segment([pos2(center.x - 6.0, center.y - 3.0), pos2(center.x - 9.2, center.y)], s);
-        painter.line_segment([pos2(center.x - 9.2, center.y), pos2(center.x - 6.0, center.y + 3.0)], s);
-        // Right chevron >
-        painter.line_segment([pos2(center.x + 6.0, center.y - 3.0), pos2(center.x + 9.2, center.y)], s);
-        painter.line_segment([pos2(center.x + 9.2, center.y), pos2(center.x + 6.0, center.y + 3.0)], s);
-    } else {
-        // Wide box with inward arrows (collapse to compact)
-        let rect = Rect::from_center_size(center, vec2(15.0, 11.0));
-        painter.rect_stroke(rect, 2.0, Stroke::new(1.4_f32, color), egui::StrokeKind::Inside);
-        let st = Stroke::new(1.3_f32, color);
-        painter.line_segment([pos2(center.x - 5.2, center.y), pos2(center.x - 1.5, center.y)], st);
-        painter.line_segment([pos2(center.x - 3.3, center.y - 2.0), pos2(center.x - 1.5, center.y)], st);
-        painter.line_segment([pos2(center.x - 3.3, center.y + 2.0), pos2(center.x - 1.5, center.y)], st);
-        painter.line_segment([pos2(center.x + 5.2, center.y), pos2(center.x + 1.5, center.y)], st);
-        painter.line_segment([pos2(center.x + 3.3, center.y - 2.0), pos2(center.x + 1.5, center.y)], st);
-        painter.line_segment([pos2(center.x + 3.3, center.y + 2.0), pos2(center.x + 1.5, center.y)], st);
+    // Rows as rounded boxes: three slim ones when compact, two roomy ones in the full view.
+    let s = Stroke::new(1.4_f32, color);
+    let (n, h) = if compact { (3, 3.2) } else { (2, 5.0) };
+    let gap = 1.8;
+    let total = n as f32 * h + (n - 1) as f32 * gap;
+    for i in 0..n {
+        let y = center.y - total * 0.5 + i as f32 * (h + gap) + h * 0.5;
+        painter.rect_stroke(Rect::from_center_size(pos2(center.x, y), vec2(14.0, h)), 1.4, s, egui::StrokeKind::Inside);
     }
 }
 
 pub fn draw_monitor_icon(painter: &Painter, center: Pos2, color: Color32, active: bool) {
-    let s = Stroke::new(1.4_f32, color);
-    // Tiny mic on left + speaker box on right (matching top-right status icon)
-    let mic = Rect::from_center_size(pos2(center.x - 4.0, center.y - 2.0), vec2(4.2, 6.5));
-    if active {
-        painter.rect_filled(mic, 2.0, color);
-    } else {
-        painter.rect_stroke(mic, 2.0, s, egui::StrokeKind::Inside);
+    // Headphones: the Audio Devices window.
+    let s = Stroke::new(1.6_f32, color);
+    let pts: Vec<Pos2> = (0..=16)
+        .map(|i| {
+            let a = PI + PI * i as f32 / 16.0;
+            pos2(center.x + a.cos() * 6.2, center.y + 1.0 + a.sin() * 6.2)
+        })
+        .collect();
+    painter.add(egui::Shape::line(pts, s));
+    for x in [center.x - 5.4, center.x + 5.4] {
+        let cup = Rect::from_center_size(pos2(x, center.y + 3.6), vec2(3.4, 6.0));
+        if active {
+            painter.rect_filled(cup, 1.4, color);
+        } else {
+            painter.rect_stroke(cup, 1.4, Stroke::new(1.4_f32, color), egui::StrokeKind::Inside);
+        }
     }
-    painter.line_segment([pos2(center.x - 4.0, center.y + 1.5), pos2(center.x - 4.0, center.y + 5.2)], s);
-    painter.line_segment([pos2(center.x - 6.0, center.y + 5.2), pos2(center.x - 2.0, center.y + 5.2)], s);
-
-    let spk = Rect::from_center_size(pos2(center.x + 3.8, center.y + 0.5), vec2(6.5, 9.5));
-    painter.rect_stroke(spk, 1.5, s, egui::StrokeKind::Inside);
-    painter.circle_filled(pos2(center.x + 3.8, center.y - 1.5), 1.1, color);
-    painter.circle_stroke(pos2(center.x + 3.8, center.y + 2.2), 1.9, Stroke::new(1.1_f32, color));
 }
 
 pub fn draw_gear_icon(painter: &Painter, center: Pos2, color: Color32) {
-    let r_outer = 6.6;
-    let r_inner = 4.6;
-    for i in 0..8 {
-        let a = (i as f32) * (PI / 4.0);
-        let p1 = pos2(center.x + a.cos() * r_inner, center.y + a.sin() * r_inner);
-        let p2 = pos2(center.x + a.cos() * r_outer, center.y + a.sin() * r_outer);
-        painter.line_segment([p1, p2], Stroke::new(2.2_f32, color));
+    // Three sliders: the settings menu.
+    let s = Stroke::new(1.6_f32, color);
+    for (dy, kx) in [(-4.5_f32, 2.5_f32), (0.0, -2.5), (4.5, 1.0)] {
+        painter.line_segment([pos2(center.x - 6.5, center.y + dy), pos2(center.x + 6.5, center.y + dy)], s);
+        painter.circle_filled(pos2(center.x + kx, center.y + dy), 2.3, color);
     }
-    painter.circle_stroke(center, 4.3, Stroke::new(2.1_f32, color));
 }
 
 pub fn draw_chevron_circle(painter: &Painter, center: Pos2, radius: f32, bg: Color32, fg: Color32, down: bool) {
@@ -559,12 +534,12 @@ pub fn magic_boost_button(ui: &mut Ui, name: &str, enabled: &mut bool, pal: &Pal
     let fg = if *enabled { Color32::WHITE } else { pal.text_primary };
     let painter = ui.painter();
     painter.circle_filled(c, 10.0, bg);
-    let s = Stroke::new(1.35_f32, fg);
-    for dy in [-3.2, 0.0, 3.2] {
-        painter.line_segment([pos2(c.x - 3.3, c.y + dy + 1.2), pos2(c.x, c.y + dy - 1.5)], s);
-        painter.line_segment([pos2(c.x, c.y + dy - 1.5), pos2(c.x + 3.3, c.y + dy + 1.2)], s);
+    // Three rising bars: quiet audio lifted.
+    for (i, h) in [4.0_f32, 7.0, 10.0].iter().enumerate() {
+        let x = c.x - 3.6 + i as f32 * 3.6;
+        painter.line_segment([pos2(x, c.y + 4.5), pos2(x, c.y + 4.5 - h)], Stroke::new(2.0_f32, fg));
     }
-    a11y_toggle(ui, &resp, *enabled, &format!("Magic Boost, {name}"));
+    a11y_toggle(ui, &resp, *enabled, &format!("Boost, {name}"));
     resp
 }
 
@@ -878,17 +853,26 @@ pub fn pill_badge_button(
     let right_pad = if has_chevron { 22.0 } else { 10.0 };
     let w = 26.0 + galley.size().x + right_pad;
     let (rect, resp) = ui.allocate_exact_size(vec2(w, 24.0), Sense::click());
-    let bg = if resp.hovered() {
-        pal.control_hover
-    } else {
-        pal.control_bg
-    };
+    let bg = if resp.hovered() { pal.control_hover } else { pal.card_bg };
     let p = ui.painter();
+    // Floats over the tinted window like the cards.
+    p.add(egui::epaint::Shadow { offset: [0, 1], blur: 6, spread: 0, color: Color32::from_black_alpha(if pal.is_dark { 60 } else { 18 }) }.as_shape(rect, 12.0));
     p.rect_filled(rect, 12.0, bg);
 
     let ic = pos2(rect.left() + 13.0, rect.center().y);
     match kind {
         "star" => draw_star(p, ic, 5.5, pal.text_primary, true),
+        "plus" => {
+            let s = Stroke::new(1.6_f32, pal.accent_ink);
+            p.line_segment([pos2(ic.x - 4.5, ic.y), pos2(ic.x + 4.5, ic.y)], s);
+            p.line_segment([pos2(ic.x, ic.y - 4.5), pos2(ic.x, ic.y + 4.5)], s);
+        }
+        "layers" => {
+            // Stacked cards: saved scenes.
+            let s = Stroke::new(1.4_f32, pal.accent_ink);
+            p.rect_stroke(Rect::from_center_size(pos2(ic.x + 1.2, ic.y - 1.2), vec2(8.0, 6.5)), 1.6, s, egui::StrokeKind::Inside);
+            p.rect_filled(Rect::from_center_size(pos2(ic.x - 1.2, ic.y + 1.4), vec2(8.0, 6.5)), 1.6, pal.accent_ink);
+        }
         "clock" => {
             p.circle_stroke(ic, 5.4, Stroke::new(1.3_f32, pal.text_primary));
             p.line_segment([ic, pos2(ic.x, ic.y - 3.0)], Stroke::new(1.3_f32, pal.text_primary));

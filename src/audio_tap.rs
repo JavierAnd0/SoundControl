@@ -839,7 +839,7 @@ pub fn watch_system(notify: impl Fn() + Send + Sync + 'static) {
         }
     };
     add_devices();
-    // shortcut: devices plugged in later are watched from the next device-list change via the UI's call to `watch_new_devices`; fine for a handful of devices.
+    // shortcut: devices plugged in later are watched from the next device-list change via the UI's call to `watch_new_devices`; fine for a handful of devices. Watch them as they appear if a newly plugged device's volume keys stop updating the panel.
     *NEW_DEVICES.lock().unwrap() = Some(Box::new(add_devices));
 }
 

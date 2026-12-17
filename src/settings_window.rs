@@ -78,7 +78,7 @@ impl SoundControlApp {
             }
         }
         ui.checkbox(&mut self.model.settings.volume_feedback, "Play feedback when volume is changed");
-        ui.checkbox(&mut self.model.settings.super_volume_keys, "Super Volume Keys")
+        ui.checkbox(&mut self.model.settings.super_volume_keys, "Volume keys control SoundControl")
             .on_hover_text("The keyboard's volume keys control SoundControl: finer steps with ⌥⇧, past 100 % with Volume Overdrive. Needs Accessibility.");
         ui.checkbox(&mut self.model.settings.mic_mute_indicator, "Audio indicators for mic muting");
         ui.add_space(8.0);

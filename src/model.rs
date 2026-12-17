@@ -333,6 +333,7 @@ pub enum ThemeChoice {
 pub enum AccentChoice {
     MatchSystem,
     #[default]
+    Marigold,
     Green,
     Blue,
     Purple,
@@ -344,8 +345,9 @@ pub enum AccentChoice {
 }
 
 impl AccentChoice {
-    pub const ALL: [AccentChoice; 9] = [
+    pub const ALL: [AccentChoice; 10] = [
         AccentChoice::MatchSystem,
+        AccentChoice::Marigold,
         AccentChoice::Green,
         AccentChoice::Blue,
         AccentChoice::Purple,
@@ -358,6 +360,7 @@ impl AccentChoice {
     pub fn label(self) -> &'static str {
         match self {
             AccentChoice::MatchSystem => "Match System",
+            AccentChoice::Marigold => "Marigold",
             AccentChoice::Green => "Green",
             AccentChoice::Blue => "Blue",
             AccentChoice::Purple => "Purple",
@@ -443,7 +446,7 @@ impl Default for AppSettings {
     fn default() -> Self {
         Self {
             theme: None,
-            accent: AccentChoice::Green,
+            accent: AccentChoice::Marigold,
             menu_icon: MenuIcon::Speaker,
             volume_feedback: false,
             check_updates: true,
@@ -581,9 +584,42 @@ pub enum MonitorToneKind {
     SineSweep,
 }
 
+/// Write `contents` to `path` all at once: a temporary file, then a rename. A crash or power loss
+/// mid-write leaves the old file whole instead of a cut-off one.
+pub fn write_atomic(path: &std::path::Path, contents: &str) -> std::io::Result<()> {
+    let mut tmp = path.as_os_str().to_owned();
+    tmp.push(".tmp");
+    std::fs::write(&tmp, contents)?;
+    std::fs::rename(&tmp, path)
+}
+
+/// The saved state at `path`. A file that can't be read (cut off, or from a newer version) is
+/// moved to `<name>.bad` when `move_aside`, so the next save doesn't overwrite it, and a warning says so.
+pub(crate) fn load_state_from(path: &std::path::Path, move_aside: bool) -> (Option<PersistedState>, Option<String>) {
+    let Ok(txt) = std::fs::read_to_string(path) else { return (None, None) }; // first launch
+    match serde_json::from_str(&txt) {
+        Ok(s) => (Some(s), None),
+        Err(e) => {
+            eprintln!("{} can't be read: {e}", path.display());
+            let mut bad = path.as_os_str().to_owned();
+            bad.push(".bad");
+            if !move_aside || std::fs::rename(path, &bad).is_err() {
+                return (None, Some("Saved settings couldn't be read; starting with the defaults.".into()));
+            }
+            let msg = format!("Saved settings couldn't be read; starting with the defaults. The old file is kept as {}.", std::path::Path::new(&bad).display());
+            (None, Some(msg))
+        }
+    }
+}
+
 impl AppModel {
     pub fn new(devices: Vec<AudioDeviceInfo>, running_apps: Vec<String>, screenshot_mode: bool) -> Self {
-        let persisted = Self::load_persisted().unwrap_or_default();
+        // Tests and screenshots read the saved state too, but never move the user's file aside.
+        let (persisted, load_warning) = match Self::config_path() {
+            Some(p) => load_state_from(&p, !screenshot_mode),
+            None => (None, None),
+        };
+        let persisted = persisted.unwrap_or_default();
 
         let default_out = devices
             .iter()
@@ -698,7 +734,8 @@ impl AppModel {
         } else {
             for ch in system_channels.iter_mut() {
                 if let Some(saved) = persisted.system_fx.iter().find(|s| s.id == ch.id) {
-                    ch.effects = saved.effects.clone();
+                    // Effects only run on Output; older versions let Input and Sound Effects keep some.
+                    ch.effects = if ch.id == "sys_output" { saved.effects.clone() } else { Vec::new() };
                     ch.magic_boost = saved.magic_boost;
                     ch.fx_expanded = saved.fx_expanded;
                 }
@@ -728,7 +765,7 @@ impl AppModel {
             device_prefs,
             capture_works: None,
             settings,
-            accent_system: AccentChoice::Green,
+            accent_system: AccentChoice::Marigold,
             dark_mode: start_dark,
             compact_mode: start_compact,
             pinned_on_top: persisted.pinned_on_top,
@@ -743,7 +780,7 @@ impl AppModel {
             new_config_name: String::new(),
             monitor_enabled: false,
             monitor_tone_kind: MonitorToneKind::WarmChord,
-            status_toast: None,
+            status_toast: load_warning.map(|w| (w, 10.0)),
             screenshot_mode,
         }
     }
@@ -753,12 +790,6 @@ impl AppModel {
         let dir = PathBuf::from(home).join(".config").join("soundcontrol");
         let _ = std::fs::create_dir_all(&dir);
         Some(dir.join("state.json"))
-    }
-
-    pub fn load_persisted() -> Option<PersistedState> {
-        let path = Self::config_path()?;
-        let txt = std::fs::read_to_string(path).ok()?;
-        serde_json::from_str(&txt).ok()
     }
 
     /// Everything `state.json` holds, as JSON. App rows the user left at the defaults aren't kept.
@@ -788,7 +819,9 @@ impl AppModel {
         if let Some(path) = Self::config_path() {
             let json = self.persisted_json();
             if !json.is_empty() {
-                let _ = std::fs::write(path, json);
+                if let Err(e) = write_atomic(&path, &json) {
+                    eprintln!("couldn't save {}: {e}", path.display());
+                }
             }
         }
     }
@@ -818,14 +851,14 @@ impl AppModel {
             app_channels: self.app_channels.clone(),
         });
         self.save_persisted();
-        self.toast(format!("Saved Quick Config \"{}\"", trimmed));
+        self.toast(format!("Saved scene \"{}\"", trimmed));
     }
 
     pub fn load_quick_config(&mut self, idx: usize) {
         if let Some(cfg) = self.quick_configs.get(idx).cloned() {
             self.system_channels = cfg.system_channels;
             self.app_channels = cfg.app_channels;
-            self.toast(format!("Loaded Quick Config \"{}\"", cfg.name));
+            self.toast(format!("Loaded scene \"{}\"", cfg.name));
         }
     }
 }

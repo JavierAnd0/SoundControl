@@ -3,10 +3,10 @@
 A menu bar audio control app for macOS, written in Rust ([egui](https://github.com/emilk/egui)).
 
 - Volume, mute and output device for every app that plays sound
-- Effects on the whole Mac or on one app: 10-band EQ (23 presets), headphone EQ (AutoEq profiles), balance, Volume Overdrive up to 400 %, Magic Boost, and any installed Audio Unit effect (with its own window when it has one)
+- Effects on the whole Mac or on one app: 10-band EQ (23 presets), headphone EQ (AutoEq profiles), balance, Volume Overdrive up to 400 %, Boost, and any installed Audio Unit effect (with its own window when it has one)
 - Send an app to another output, or play through several outputs at once (output groups)
-- Quick Configs, favorites, Timed Mute, per-device nicknames, max volume and preferred device order
-- Bluetooth and AirPlay devices from the menu, Super Volume Keys, mic mute indicator
+- Scenes (saved setups), favorite apps, Timed Mute, per-device nicknames, max volume and preferred device order
+- Bluetooth and AirPlay devices from the menu, volume keys that control SoundControl, mic mute indicator
 - `soundcontrol://` links for the Shortcuts app, Terminal, Raycast or Alfred
 
 With no effect on, the Mac's audio plays untouched: SoundControl only processes it while something needs it.
@@ -20,14 +20,14 @@ Requires macOS 14.2 or later (it uses Core Audio process taps).
 3. Open it. The builds aren't notarized by Apple, so the first time macOS blocks it:
    - macOS 15 or later: click **Done**, then open **System Settings › Privacy & Security**, scroll down to the message about SoundControl and click **Open Anyway**.
    - macOS 14: Control-click SoundControl, choose **Open**, then **Open** again.
-4. SoundControl lives in the **menu bar** (no Dock icon). Click its icon to open the panel; right-click it for Quick Configs, Audio Devices and Quit.
+4. SoundControl lives in the **menu bar** (no Dock icon). Click its icon to open the panel; right-click it for Scenes, Audio Devices and Quit.
 
 ### Permissions
 
 macOS asks for these the first time a feature needs them. Gear › Permissions… shows their state.
 
 - **System Audio Recording** (required for effects and per-app control): asked the first time something needs processing.
-- **Accessibility** (optional): Super Volume Keys and connecting AirPlay devices.
+- **Accessibility** (optional): the volume keys option and connecting AirPlay devices.
 - **Bluetooth** and **Local Network** (optional): listing nearby Bluetooth headphones and AirPlay receivers.
 
 ### Updates
@@ -61,9 +61,9 @@ cargo test --release
 | Set a row's volume | `soundcontrol://volume?app=Music&value=50` |
 | Change it by a step | `soundcontrol://volume?app=Output&change=-10` |
 | Mute | `soundcontrol://mute?app=Spotify&state=on` (`off`, or no `state` to toggle) |
-| Magic Boost | `soundcontrol://boost?app=Safari&state=on` |
+| Boost | `soundcontrol://boost?app=Safari&state=on` |
 | Output or input device | `soundcontrol://output?device=AirPods` · `soundcontrol://input?device=…` |
-| Load a Quick Config | `soundcontrol://quickconfig?name=Work` |
+| Load a scene | `soundcontrol://scene?name=Work` |
 
 `app` is Output, Input, Sound Effects or an open app's name; devices match their name or nickname. In Shortcuts, use the **Open URLs** action.
 

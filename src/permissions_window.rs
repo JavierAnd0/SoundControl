@@ -151,7 +151,7 @@ impl SoundControlApp {
                 audio,
             ),
             ("Bluetooth", "Lets SoundControl connect your paired Bluetooth headphones and speakers.", "Privacy_Bluetooth", false, n.bluetooth_allowed),
-            ("Accessibility", "Lets SoundControl use the volume keys (Super Volume Keys) and pick AirPlay devices in Control Center.", "Privacy_Accessibility", false, Some(n.accessibility).filter(|_| n.scanned)),
+            ("Accessibility", "Lets SoundControl control its volume with the volume keys and pick AirPlay devices in Control Center.", "Privacy_Accessibility", false, Some(n.accessibility).filter(|_| n.scanned)),
             ("Local Network", "Lets SoundControl find AirPlay devices on your network.", "Privacy_LocalNetwork", false, (!n.airplay.is_empty()).then_some(true)),
         ];
         for (title, text, pane, required, state) in cards {

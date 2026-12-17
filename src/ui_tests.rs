@@ -58,7 +58,7 @@ fn every_control_has_a_name() {
     labels.sort();
     let dupes: Vec<_> = labels.windows(2).filter(|w| w[0] == w[1]).map(|w| w[0].clone()).collect();
     assert!(dupes.is_empty(), "controls VoiceOver can't tell apart: {dupes:?}");
-    for label in ["Mute Output", "Output volume", "Magic Boost, Output", "Mute Sound Effects", "Keep window on top", "Compact view", "Settings menu", "Preamp gain, dB", "32Hz gain, dB", "16kHz gain, dB"] {
+    for label in ["Mute Output", "Output volume", "Boost, Output", "Mute Sound Effects", "Keep window on top", "Compact view", "Settings menu", "Preamp gain, dB", "32Hz gain, dB", "16kHz gain, dB"] {
         assert!(h.query_by_label(label).is_some(), "no control named {label:?}");
     }
     assert!(h.query_by_label_contains("Output device: ").is_some());
@@ -276,7 +276,7 @@ fn assert_named(h: &Harness<'_, SoundControlApp>, must: &[&str]) {
 fn settings_window_controls_are_named() {
     use super::SettingsPage;
     for (page, must) in [
-        (SettingsPage::General, &["General settings", "Play feedback when volume is changed", "Super Volume Keys", "Audio indicators for mic muting", "Check for"][..]),
+        (SettingsPage::General, &["General settings", "Play feedback when volume is changed", "Volume keys control SoundControl", "Audio indicators for mic muting", "Check for"][..]),
         (SettingsPage::Appearance, &["Match System theme", "Dark theme", "Accent color", "Menu bar icon"][..]),
         (SettingsPage::Audio, &["Processing latency", "Add exclusion", "Play test tone"][..]),
     ] {
@@ -435,4 +435,41 @@ fn soundcontrol_links_change_rows() {
     assert!(m.system_channels[2].muted);
     assert!(m.system_channels[0].magic_boost, "boost with no state toggles it on");
     assert!(m.app_channels.iter().all(|c| c.name != "NoSuchApp"), "an unknown app gets no row");
+}
+
+#[test]
+fn a_cut_off_settings_file_is_kept_aside_not_overwritten() {
+    use crate::model::{load_state_from, write_atomic, PersistedState};
+    let dir = std::env::temp_dir().join(format!("sc-state-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let path = dir.join("state.json");
+    // A save writes the whole file and leaves no temporary behind.
+    let good = serde_json::to_string(&PersistedState::default()).unwrap();
+    write_atomic(&path, &good).unwrap();
+    assert!(!dir.join("state.json.tmp").exists());
+    assert!(load_state_from(&path, true).0.is_some());
+    // A file cut off mid-write: defaults, a warning, and the old file moved aside for recovery.
+    std::fs::write(&path, &good[..good.len() / 2]).unwrap();
+    let (state, warning) = load_state_from(&path, true);
+    assert!(state.is_none() && warning.is_some_and(|w| w.contains(".bad")));
+    assert!(!path.exists() && dir.join("state.json.bad").exists());
+    // Without permission to move it (tests, screenshots), the file stays put.
+    std::fs::write(&path, "{").unwrap();
+    load_state_from(&path, false);
+    assert!(path.exists());
+    std::fs::remove_dir_all(&dir).unwrap();
+}
+
+#[test]
+fn input_and_sound_effects_offer_no_effects() {
+    let mut h = Harness::builder().with_size(egui::vec2(420.0, 1000.0)).build_eframe(|_| {
+        let mut app = SoundControlApp::for_tests();
+        for ch in app.model.system_channels.iter_mut() {
+            ch.fx_expanded = true;
+        }
+        app
+    });
+    h.run_steps(3);
+    // Only Output's rack can add effects: the tap never runs the other system rows' chains.
+    assert_eq!(h.query_all_by_label("Add Effect").count(), 1);
 }

@@ -121,7 +121,9 @@ impl Palette {
     pub fn with_accent(self, accent: crate::model::AccentChoice) -> Self {
         use crate::model::AccentChoice as A;
         let (light, dark) = match accent {
-            A::Green | A::MatchSystem => return Self { accent_ink: self.readable(self.accent_ink), ..self },
+            // SoundControl's own color: the window takes it as a tint (`window_gradient`).
+            A::Marigold | A::MatchSystem => ((232, 150, 20), (245, 172, 52)),
+            A::Green => ((0, 181, 120), (84, 185, 129)),
             A::Blue => ((0, 122, 255), (10, 132, 255)),
             A::Purple => ((175, 82, 222), (191, 90, 242)),
             A::Pink => ((255, 45, 85), (255, 55, 95)),
@@ -153,6 +155,12 @@ impl Palette {
             ink = if self.is_dark { mix(ink, Color32::WHITE, 0.12) } else { mix(ink, Color32::BLACK, 0.12) };
         }
         ink
+    }
+
+    /// The window's background, top and bottom: the accent fades into the plain window color,
+    /// so every accent tints the whole panel.
+    pub fn window_gradient(&self) -> (Color32, Color32) {
+        (mix(self.accent, self.outer_bg, if self.is_dark { 0.70 } else { 0.72 }), self.outer_bg)
     }
 
     pub fn for_mode(dark: bool) -> Self {

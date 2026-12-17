@@ -104,6 +104,8 @@ pub struct SoundControlApp {
     au_closing: Vec<(std::time::Instant, crate::audio_units::AuHandle)>,
     /// Installed effects for the Add Effect menu, read on first use.
     au_list: Option<Vec<crate::audio_units::AuInfo>>,
+    /// The window gradient as a 1×3 texture, rebuilt when the palette's colors change.
+    bg_tex: Option<((Color32, Color32), egui::TextureHandle)>,
     /// Plugin windows that were opened, by effect id; dropped (closed) with their unit.
     au_windows: HashMap<u64, crate::audio_units::AuWindow>,
     /// A tap being built on a worker thread: macOS can stall the start for as long as its
@@ -194,6 +196,7 @@ impl SoundControlApp {
             au_failed: HashMap::new(),
             au_closing: Vec::new(),
             au_list: None,
+            bg_tex: None,
             au_windows: HashMap::new(),
             #[cfg(target_os = "macos")]
             tap_starting: None,
@@ -543,6 +546,7 @@ impl SoundControlApp {
         let tap_rate = self.tap.as_ref().map(|t| t.sample_rate);
         #[cfg(not(target_os = "macos"))]
         let tap_rate: Option<f64> = None;
+        // shortcut: every unit opens at the main output's rate, also in a row sent to another device; open per-route rates if a redirected app's delay or filter sounds off.
         let rate = tap_rate
             .or_else(|| self.model.devices.iter().find(|d| d.name == self.model.system_channels[0].device_name).map(|d| d.sample_rate))
             .filter(|&r| r > 0.0)
@@ -582,6 +586,7 @@ impl SoundControlApp {
                 self.au_closing.push((std::time::Instant::now(), h));
             }
         }
+        // shortcut: a removed unit closes after a fixed 2 s, trusting the audio thread has swapped params by then; track the tap's applied version if a unit ever closes while rendering.
         self.au_closing.retain(|(t, _)| t.elapsed().as_secs() < 2);
     }
 
@@ -886,7 +891,7 @@ impl SoundControlApp {
         });
         if let Some(home) = std::env::var_os("HOME") {
             let p = std::path::PathBuf::from(home).join(".config/soundcontrol/status.json");
-            let _ = std::fs::write(p, status.to_string());
+            let _ = crate::model::write_atomic(&p, &status.to_string()); // check_audio.sh never reads half a file
         }
     }
 
@@ -902,7 +907,7 @@ impl SoundControlApp {
                 Some(rx) => self.volume_keys = Some(rx),
                 None => {
                     self.model.settings.super_volume_keys = false;
-                    self.model.toast("Super Volume Keys need Accessibility: allow SoundControl in Permissions, then turn them on again.");
+                    self.model.toast("Volume keys need Accessibility: allow SoundControl in Permissions, then turn the option on again.");
                     self.model.show_permissions = true;
                     return;
                 }
@@ -1466,15 +1471,23 @@ impl eframe::App for SoundControlApp {
         }
         let pal = self.model.palette();
         // In the menu bar the window is transparent: paint one rounded panel and keep the panels clear.
-        let panel_fill = if self.menubar_mode {
-            let r = ctx.screen_rect().shrink(1.0);
-            let p = ctx.layer_painter(egui::LayerId::background());
-            p.rect_filled(r, 12.0, pal.outer_bg);
-            p.rect_stroke(r, 12.0, egui::Stroke::new(1.0_f32, pal.text_muted.gamma_multiply(0.35)), egui::StrokeKind::Inside);
-            Color32::TRANSPARENT
-        } else {
-            pal.outer_bg
-        };
+        // The window is one rounded panel tinted by the accent, fading down into the plain color.
+        let grad = pal.window_gradient();
+        if self.bg_tex.as_ref().is_none_or(|(c, _)| *c != grad) {
+            // Three texels: the tint fades out over the top half, the rest is the plain window color.
+            let img = egui::ColorImage { size: [1, 3], pixels: vec![grad.0, grad.1, grad.1] };
+            self.bg_tex = Some((grad, ctx.load_texture("window-gradient", img, egui::TextureOptions::LINEAR)));
+        }
+        let tex = self.bg_tex.as_ref().map(|(_, t)| t.id()).unwrap_or_default();
+        let (r, radius) = if self.menubar_mode { (ctx.screen_rect().shrink(1.0), 12.0) } else { (ctx.screen_rect(), 0.0) };
+        let p = ctx.layer_painter(egui::LayerId::background());
+        // UV between the two texel centers, so the gradient runs edge to edge.
+        let uv = Rect::from_min_max(pos2(0.5, 1.0 / 6.0), pos2(0.5, 5.0 / 6.0));
+        p.add(egui::epaint::RectShape::filled(r, radius, Color32::WHITE).with_texture(tex, uv));
+        if self.menubar_mode {
+            p.rect_stroke(r, radius, egui::Stroke::new(1.0_f32, pal.text_muted.gamma_multiply(0.35)), egui::StrokeKind::Inside);
+        }
+        let panel_fill = Color32::TRANSPARENT;
 
         // Left attached 10-Band EQ graphic deck (matching screenshot-fx.png!)
         if let Some((is_sys, ch_idx, fx_idx)) = self.model.open_eq_editor {
@@ -1630,7 +1643,7 @@ impl SoundControlApp {
             }),
             C::Boost { row, state } => row_change(self, &row, &mut |ch| {
                 ch.magic_boost = state.apply(ch.magic_boost);
-                format!("Magic Boost {} for {}", if ch.magic_boost { "on" } else { "off" }, ch.name)
+                format!("Boost {} for {}", if ch.magic_boost { "on" } else { "off" }, ch.name)
             }),
             C::Device { input, name } => {
                 let prefs = &self.model.device_prefs;
@@ -1651,7 +1664,7 @@ impl SoundControlApp {
                 Ok(format!("{} set to {label}", if input { "Input" } else { "Output" }))
             }
             C::QuickConfig { name } => {
-                let i = self.model.quick_configs.iter().position(|c| c.name.eq_ignore_ascii_case(&name)).ok_or_else(|| format!("No Quick Config named {name}"))?;
+                let i = self.model.quick_configs.iter().position(|c| c.name.eq_ignore_ascii_case(&name)).ok_or_else(|| format!("No scene named {name}"))?;
                 self.model.load_quick_config(i);
                 self.push_system_rows();
                 Ok(format!("Loaded {}", self.model.quick_configs[i].name))
@@ -1722,34 +1735,20 @@ enum Page {
     OutputGroups,
 }
 
+/// Cards float over the tinted window.
+fn card_shadow(pal: &Palette) -> egui::epaint::Shadow {
+    egui::epaint::Shadow { offset: [0, 2], blur: 10, spread: 0, color: Color32::from_black_alpha(if pal.is_dark { 70 } else { 22 }) }
+}
+
 impl SoundControlApp {
     fn render_header(&mut self, ui: &mut Ui, ctx: &egui::Context, pal: &Palette) {
         let header_w = ui.available_width();
         let (header_rect, _) = ui.allocate_exact_size(vec2(header_w, 28.0), Sense::hover());
 
-        // True centered split-weight title ("Sound" bold + "Control" regular)
+        // Centered wordmark, one weight.
         let title_y = header_rect.center().y;
-        let cx = header_rect.center().x;
-        let g1 = ui.painter().layout_no_wrap(
-            "Sound".into(),
-            egui::FontId::proportional(15.5),
-            pal.text_primary,
-        );
-        let g2 = ui.painter().layout_no_wrap(
-            "Control".into(),
-            egui::FontId::proportional(15.5),
-            pal.text_primary,
-        );
-        let total_tw = g1.size().x + g2.size().x + 1.0;
-        let start_x = cx - total_tw * 0.5;
-        // Subtle faux-bold for "Sound": a split-weight wordmark
-        ui.painter().galley(pos2(start_x, title_y - g1.size().y * 0.5), g1.clone(), pal.text_primary);
-        ui.painter().galley(pos2(start_x + 0.65, title_y - g1.size().y * 0.5), g1.clone(), pal.text_primary);
-        ui.painter().galley(
-            pos2(start_x + g1.size().x + 1.0, title_y - g2.size().y * 0.5),
-            g2,
-            pal.text_primary,
-        );
+        let g = ui.painter().layout_no_wrap("SoundControl".into(), egui::FontId::proportional(15.5), pal.text_primary);
+        ui.painter().galley(pos2(header_rect.center().x - g.size().x * 0.5, title_y - g.size().y * 0.5), g, pal.text_primary);
 
         // Left icons: Pin + Resize toggle
         let pin_rect = Rect::from_center_size(pos2(header_rect.left() + 14.0, title_y), vec2(24.0, 22.0));
@@ -1859,8 +1858,9 @@ impl SoundControlApp {
         let compact = self.model.compact_mode;
         Frame::new()
             .fill(pal.card_bg)
-            .stroke(Stroke::new(1.0_f32, pal.card_border))
-            .corner_radius(CornerRadius::same(12))
+            .stroke(Stroke::new(1.0_f32, pal.card_border.gamma_multiply(0.55)))
+            .corner_radius(CornerRadius::same(14))
+            .shadow(card_shadow(pal))
             .inner_margin(Margin::symmetric(12, 10))
             .show(ui, |ui| {
                 // Header row with section title and column labels
@@ -1931,8 +1931,9 @@ impl SoundControlApp {
         let compact = self.model.compact_mode;
         Frame::new()
             .fill(pal.card_bg)
-            .stroke(Stroke::new(1.0_f32, pal.card_border))
-            .corner_radius(CornerRadius::same(12))
+            .stroke(Stroke::new(1.0_f32, pal.card_border.gamma_multiply(0.55)))
+            .corner_radius(CornerRadius::same(14))
+            .shadow(card_shadow(pal))
             .inner_margin(Margin::symmetric(12, 10))
             .show(ui, |ui| {
                 ui.set_min_width(ui.available_width());
@@ -2250,7 +2251,7 @@ impl SoundControlApp {
                     } else {
                         let _ = ui.allocate_exact_size(vec2(4.0, 22.0), Sense::hover());
                         let mb = magic_boost_button(ui, &ch.name.clone(), &mut ch.magic_boost, pal);
-                        mb.on_hover_text("Magic Boost: enhance quiet audio dynamically");
+                        mb.on_hover_text("Boost: lifts quiet audio without clipping");
                     }
 
                     // Device / Redirect Audio To dropdown pill, always named: two outputs can share an icon.
@@ -2582,7 +2583,11 @@ impl SoundControlApp {
             }
         }
 
-        let fx_len = if is_system {
+        // Only Output and the apps run through the effects; Input and Sound Effects offer none.
+        let takes_fx = !is_system || ch_idx == 0;
+        let fx_len = if !takes_fx {
+            0
+        } else if is_system {
             self.model.system_channels[ch_idx].effects.len()
         } else {
             self.model.app_channels[ch_idx].effects.len()
@@ -2921,6 +2926,7 @@ impl SoundControlApp {
 
         // Bottom controls bar of FX rack: Add Effect | Timed Mute | Options
         ui.horizontal(|ui| {
+            if takes_fx {
             // Add Effect menu
             let add_id = ui.make_persistent_id(format!("add_fx_{}_{}", is_system, ch_idx));
             let add_resp = pill_dropdown_button(ui, "Add Effect", pal);
@@ -2972,6 +2978,7 @@ impl SoundControlApp {
                     }
                 },
             );
+            }
 
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                 // Options menu (icon-only in compact mode)
@@ -3578,7 +3585,7 @@ impl SoundControlApp {
         ui.horizontal(|ui| {
             // Left: ★ Add Favorite
             let fav_id = ui.make_persistent_id("footer_add_fav");
-            let fav_resp = pill_badge_button(ui, "star", "Add Favorite", true, pal);
+            let fav_resp = pill_badge_button(ui, "plus", "Add App", true, pal);
             if fav_resp.clicked() {
                 ui.memory_mut(|m| m.toggle_popup(fav_id));
             }
@@ -3640,7 +3647,7 @@ impl SoundControlApp {
             // Right: Quick Configs
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                 let qc_id = ui.make_persistent_id("footer_quick_configs");
-                let qc_resp = pill_badge_button(ui, "sliders", "Quick Configs", true, pal);
+                let qc_resp = pill_badge_button(ui, "layers", "Scenes", true, pal);
                 if qc_resp.clicked() {
                     ui.memory_mut(|m| m.toggle_popup(qc_id));
                 }
@@ -3652,13 +3659,13 @@ impl SoundControlApp {
                     |ui| {
                         ui.set_min_width(210.0);
                         ui.label(
-                            RichText::new("Saved Quick Configs")
+                            RichText::new("Saved Scenes")
                                 .size(11.0)
                                 .color(pal.text_muted),
                         );
                         if self.model.quick_configs.is_empty() {
                             ui.label(
-                                RichText::new("No Quick Configs Saved")
+                                RichText::new("No Scenes Saved")
                                     .size(11.5)
                                     .color(pal.text_secondary),
                             );
