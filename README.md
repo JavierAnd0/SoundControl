@@ -11,11 +11,34 @@ A menu bar audio control app for macOS, written in Rust ([egui](https://github.c
 
 With no effect on, the Mac's audio plays untouched: SoundControl only processes it while something needs it.
 
-## Requirements
+## Install
 
-macOS 14.2 or later (Core Audio process taps).
+Requires macOS 14.2 or later (it uses Core Audio process taps).
 
-## Build
+1. Download `SoundControl-x.y.z.zip` from the [latest release](https://github.com/JavierAnd0/SoundControl/releases/latest).
+2. Unzip it and move **SoundControl.app** to your **Applications** folder.
+3. Open it. The builds aren't notarized by Apple, so the first time macOS blocks it:
+   - macOS 15 or later: click **Done**, then open **System Settings › Privacy & Security**, scroll down to the message about SoundControl and click **Open Anyway**.
+   - macOS 14: Control-click SoundControl, choose **Open**, then **Open** again.
+4. SoundControl lives in the **menu bar** (no Dock icon). Click its icon to open the panel; right-click it for Quick Configs, Audio Devices and Quit.
+
+### Permissions
+
+macOS asks for these the first time a feature needs them. Gear › Permissions… shows their state.
+
+- **System Audio Recording** (required for effects and per-app control): asked the first time something needs processing.
+- **Accessibility** (optional): Super Volume Keys and connecting AirPlay devices.
+- **Bluetooth** and **Local Network** (optional): listing nearby Bluetooth headphones and AirPlay receivers.
+
+### Updates
+
+Settings › General › Software Update checks this repository's releases (once a day, or Check Now). To update, download the new zip and replace the app in Applications.
+
+### Uninstall
+
+Quit SoundControl (right-click the menu bar icon › Quit), delete the app, and if you like its settings in `~/.config/soundcontrol/`. If you turned on Start at Login, turn it off first, or delete `~/Library/LaunchAgents/local.dev.soundcontrol.plist`.
+
+## Build from source
 
 ```bash
 cargo build --release
@@ -46,7 +69,7 @@ cargo test --release
 
 ## Releases
 
-`./scripts/release.sh` publishes the version in `Cargo.toml` as a GitHub release; Settings › General › Software Update finds it. Builds are not notarized: on another Mac, Control-click the app and choose Open the first time.
+`./scripts/release.sh` publishes the version in `Cargo.toml` as a GitHub release; Settings › General › Software Update finds it. Builds are not notarized; [Install](#install) explains the first launch.
 
 ## License
 
