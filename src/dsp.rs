@@ -49,31 +49,21 @@ pub struct EqPreset {
     pub bands_db: [f32; 10],
 }
 
-/// The 23 factory 10-Band EQ presets.
-pub const FACTORY_EQ_PRESETS: [EqPreset; 23] = [
-    EqPreset { name: "Flat (Off)", bands_db: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0] },
-    EqPreset { name: "Acoustic", bands_db: [5.0, 4.9, 3.95, 1.05, 2.15, 1.75, 3.5, 4.09, 3.55, 2.15] },
-    EqPreset { name: "Wireless Buds", bands_db: [1.98, 2.46, 1.43, 0.0, 0.0, 0.0, 1.18, 1.99, 3.0, 3.04] },
-    EqPreset { name: "Bass Booster", bands_db: [5.5, 4.25, 3.5, 2.5, 1.25, 0.0, 0.0, 0.0, 0.0, 0.0] },
-    EqPreset { name: "Bass Reducer", bands_db: [-5.5, -4.25, -3.5, -2.5, -1.25, 0.0, 0.0, 0.0, 0.0, 0.0] },
-    EqPreset { name: "Classical", bands_db: [4.75, 3.75, 3.0, 2.5, -1.5, -1.5, 0.0, 2.25, 3.25, 3.75] },
-    EqPreset { name: "Dance", bands_db: [3.57, 6.55, 4.99, 0.0, 1.92, 3.65, 5.15, 4.54, 3.59, 0.0] },
-    EqPreset { name: "Deep", bands_db: [4.95, 3.55, 1.75, 1.0, 2.85, 2.5, 1.45, -2.15, -3.55, -4.6] },
-    EqPreset { name: "Electronic", bands_db: [4.25, 3.8, 1.2, 0.0, -2.15, 2.25, 0.85, 1.25, 3.95, 4.8] },
-    EqPreset { name: "Hip-Hop", bands_db: [5.0, 4.25, 1.5, 3.0, -1.0, -1.0, 1.5, -0.5, 2.0, 3.0] },
-    EqPreset { name: "Jazz", bands_db: [4.0, 3.0, 1.5, 2.25, -1.5, -1.5, 0.0, 1.5, 3.0, 3.75] },
-    EqPreset { name: "Latin", bands_db: [4.5, 3.0, 0.0, 0.0, -1.5, -1.5, -1.5, 0.0, 3.0, 4.5] },
-    EqPreset { name: "Loudness", bands_db: [6.0, 4.0, 0.0, 0.0, -2.0, 0.0, -1.0, -5.0, 5.0, 1.0] },
-    EqPreset { name: "Lounge", bands_db: [-3.0, -1.5, -0.5, 1.5, 4.0, 2.5, 0.0, -1.5, 2.0, 1.0] },
-    EqPreset { name: "Piano", bands_db: [3.0, 2.0, 0.0, 2.5, 3.0, 1.5, 3.5, 4.5, 3.0, 3.5] },
-    EqPreset { name: "Pop", bands_db: [-1.5, -1.0, 0.0, 2.0, 4.0, 4.0, 2.0, 0.0, -1.0, -1.5] },
-    EqPreset { name: "R&B", bands_db: [2.62, 6.92, 5.65, 1.33, -2.19, -1.5, 2.32, 2.65, 3.0, 3.75] },
-    EqPreset { name: "Rock", bands_db: [5.0, 4.0, 3.0, 1.5, -0.5, -1.0, 0.5, 2.5, 3.5, 4.5] },
-    EqPreset { name: "Small Speakers", bands_db: [5.5, 4.25, 3.5, 2.5, 1.25, 0.0, -1.25, -2.5, -3.5, -4.25] },
-    EqPreset { name: "Spoken Word", bands_db: [-3.46, -0.47, 0.0, 0.69, 3.46, 4.61, 4.84, 4.28, 2.54, 0.0] },
-    EqPreset { name: "Treble Booster", bands_db: [0.0, 0.0, 0.0, 0.0, 0.0, 1.25, 2.5, 3.5, 4.25, 5.5] },
-    EqPreset { name: "Treble Reducer", bands_db: [0.0, 0.0, 0.0, 0.0, 0.0, -1.25, -2.5, -3.5, -4.25, -5.5] },
-    EqPreset { name: "Vocal Booster", bands_db: [-1.5, -3.0, -3.0, 1.5, 3.75, 3.75, 3.0, 1.5, 0.0, -1.5] },
+/// SoundControl's own 10-band EQ presets, one per listening situation. Rows saved with an older
+/// preset keep their band values: only the name is no longer in the list.
+pub const FACTORY_EQ_PRESETS: [EqPreset; 12] = [
+    EqPreset { name: "Flat", bands_db: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0] },
+    EqPreset { name: "Clear Voices", bands_db: [-6.0, -4.0, -2.0, -1.0, 0.0, 1.5, 3.0, 2.5, 0.5, 0.0] }, // less rumble, more consonants
+    EqPreset { name: "Calls", bands_db: [-12.0, -9.0, -4.0, 0.0, 0.5, 1.0, 2.5, 2.0, -1.0, -4.0] }, // only the range a voice uses
+    EqPreset { name: "Movies", bands_db: [3.0, 2.5, 1.0, -0.5, 0.0, 1.0, 2.0, 1.5, 0.5, 0.0] }, // weight for effects, dialogue kept in front
+    EqPreset { name: "Late Night", bands_db: [-9.0, -7.0, -3.5, -1.0, 0.0, 1.0, 1.5, 1.0, 0.0, 0.0] }, // less of the bass that goes through walls
+    EqPreset { name: "Quiet Listening", bands_db: [5.0, 4.0, 2.0, 0.5, 0.0, 0.0, 0.0, 0.5, 2.0, 3.0] }, // the ear loses lows and highs at low volume
+    EqPreset { name: "Laptop Speakers", bands_db: [-9.0, -5.0, 2.5, 3.0, 0.5, 0.0, 0.0, 1.0, 1.5, 1.0] }, // skips lows small drivers can't play, fills in just above
+    EqPreset { name: "Warm", bands_db: [1.5, 2.0, 2.5, 2.0, 1.0, 0.0, -0.5, -1.5, -2.0, -2.0] }, // fuller low mids, softer top
+    EqPreset { name: "More Bass", bands_db: [4.5, 5.0, 3.5, 1.5, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0] },
+    EqPreset { name: "Less Bass", bands_db: [-6.0, -5.0, -3.0, -1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0] },
+    EqPreset { name: "Brighter", bands_db: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 2.0, 3.5, 4.0] },
+    EqPreset { name: "Softer Treble", bands_db: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -1.0, -2.5, -4.0, -4.5] },
 ];
 
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]

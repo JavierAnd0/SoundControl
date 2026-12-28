@@ -2969,7 +2969,7 @@ impl SoundControlApp {
                     if ui.button("10-Band EQ").clicked() {
                         ch.effects
                             .push(EffectItem::TenBandEq(TenBandEqConfig::with_preset(
-                                "Small Speakers",
+                                "Laptop Speakers",
                             )));
                     }
                     if ui.button("Headphone EQ (AutoEq)").clicked() {
@@ -3286,7 +3286,7 @@ impl SoundControlApp {
                     if pill_button(ui, "Flatten", pal).clicked() {
                         cfg.preamp_db = 0.0;
                         cfg.bands_db = [0.0; 10];
-                        cfg.preset_name = "Flat (Off)".into();
+                        cfg.preset_name = "Flat".into();
                     }
 
                     ui.with_layout(Layout::right_to_left(Align::Center), |ui| {

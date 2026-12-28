@@ -92,14 +92,14 @@ impl Palette {
             return self;
         }
         Self {
-            control_bg: Color32::from_rgb(65, 72, 67),
-            control_border: Color32::from_rgb(65, 72, 67),
-            control_hover: Color32::from_rgb(78, 86, 80),
+            control_bg: mix(self.accent_card_bg, Color32::WHITE, 0.10),
+            control_border: mix(self.accent_card_bg, Color32::WHITE, 0.10),
+            control_hover: mix(self.accent_card_bg, Color32::WHITE, 0.17),
             ..self
         }
     }
 
-    /// Controls drawn on the green rack sit on its darker capsule tone instead of gray (dark mode only).
+    /// Controls drawn on the accent-tinted rack sit on its darker capsule tone instead of gray (dark mode only).
     pub fn in_rack(self) -> Self {
         if !self.is_dark {
             return self;
@@ -107,12 +107,12 @@ impl Palette {
         Self {
             control_bg: self.accent_card_bg,
             control_border: self.accent_card_bg,
-            control_hover: Color32::from_rgb(62, 78, 67),
+            control_hover: mix(self.accent_card_bg, Color32::WHITE, 0.07),
             track_bg: self.accent_card_bg,
             meter_bg: self.accent_card_bg,
-            // Gray secondary text is 3.3:1 on the green; these are 5.2:1 and 4.7:1.
-            text_secondary: Color32::from_rgb(216, 226, 220),
-            text_muted: Color32::from_rgb(206, 216, 210),
+            // The usual grays are too faint on the tint.
+            text_secondary: Color32::from_rgb(228, 228, 228),
+            text_muted: Color32::from_rgb(220, 220, 220),
             ..self
         }
     }

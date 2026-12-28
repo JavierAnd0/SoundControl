@@ -80,7 +80,7 @@ impl Default for TenBandEqConfig {
     fn default() -> Self {
         Self {
             enabled: true,
-            preset_name: "Flat (Off)".into(),
+            preset_name: "Flat".into(),
             preamp_db: 0.0,
             bands_db: [0.0; 10],
         }

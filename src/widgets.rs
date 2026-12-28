@@ -27,15 +27,15 @@ pub fn a11y_toggle(ui: &Ui, resp: &Response, on: bool, label: &str) {
 
 /// The small "×" that removes an effect, named for VoiceOver ("Remove Balance", not "multiplication sign").
 pub fn remove_button(ui: &mut Ui, what: &str, color: Color32) -> Response {
-    // A round button with a drawn ×, as in the reference panel.
+    // A round button with a drawn ×, translucent so it sits on any accent.
     let (rect, resp) = ui.allocate_exact_size(vec2(24.0, 24.0), Sense::click());
     let p = ui.painter();
     let dark = ui.visuals().dark_mode;
     let tint = match (dark, resp.hovered()) {
-        (true, false) => Color32::from_rgb(65, 72, 67),
-        (true, true) => Color32::from_rgb(80, 88, 82),
-        (false, false) => Color32::from_rgb(214, 232, 223),
-        (false, true) => Color32::from_rgb(200, 220, 210),
+        (true, false) => Color32::from_white_alpha(26),
+        (true, true) => Color32::from_white_alpha(46),
+        (false, false) => Color32::from_black_alpha(20),
+        (false, true) => Color32::from_black_alpha(36),
     };
     p.circle_filled(rect.center(), 11.0, tint);
     let c = rect.center();
@@ -736,7 +736,7 @@ pub fn compact_options_button(ui: &mut Ui, pal: &Palette) -> Response {
     resp
 }
 
-/// Draw a tiny EQ curve sparkline (like the Small Speakers icon inside the Preset selector).
+/// Draw a tiny EQ curve sparkline (shown in the preset selector).
 pub fn draw_eq_sparkline(painter: &Painter, rect: Rect, bands_db: &[f32; 10], color: Color32) {
     let mut pts = Vec::with_capacity(10);
     for (i, &db) in bands_db.iter().enumerate() {

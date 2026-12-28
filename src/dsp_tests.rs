@@ -45,6 +45,12 @@ fn code_constants_match_sheet() {
     assert_eq!(freqs, EQ_BAND_FREQS);
     assert_eq!(num("eq band count") as usize, EQ_BAND_FREQS.len());
     assert_eq!(num("eq factory preset count") as usize, FACTORY_EQ_PRESETS.len());
+    for p in &FACTORY_EQ_PRESETS {
+        assert!(p.bands_db.iter().all(|b| b.abs() <= EQ_MAX_DB), "{} leaves the EQ's range", p.name);
+    }
+    for name in ["Flat", "Laptop Speakers"] {
+        assert!(FACTORY_EQ_PRESETS.iter().any(|p| p.name == name), "the UI starts from {name}");
+    }
     let pairs: [(&str, f64); 18] = [
         ("eq bandpass q divisor", EQ_Q_DIVISOR),
         ("eq min gain", EQ_MIN_DB as f64),

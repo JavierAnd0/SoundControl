@@ -1,15 +1,30 @@
 # SoundControl
 
-A menu bar audio control app for macOS, written in Rust ([egui](https://github.com/emilk/egui)).
+A volume control for every app on your Mac, in the menu bar. Written in Rust ([egui](https://github.com/emilk/egui)), with no audio driver to install.
+
+![The full view with the 10-band equalizer open on the Output row](docs/eq.png)
 
 - Volume, mute and output device for every app that plays sound
-- Effects on the whole Mac or on one app: 10-band EQ (23 presets), headphone EQ (AutoEq profiles), balance, Volume Overdrive up to 400 %, Boost, and any installed Audio Unit effect (with its own window when it has one)
+- Effects on the whole Mac or on one app: 10-band EQ (12 presets, from Clear Voices to Late Night), headphone EQ (AutoEq profiles), balance, Volume Overdrive up to 400 %, Boost, and any installed Audio Unit effect (with its own window when it has one)
 - Send an app to another output, or play through several outputs at once (output groups)
 - Scenes (saved setups), favorite apps, Timed Mute, per-device nicknames, max volume and preferred device order
 - Bluetooth and AirPlay devices from the menu, volume keys that control SoundControl, mic mute indicator
 - `soundcontrol://` links for the Shortcuts app, Terminal, Raycast or Alfred
 
 With no effect on, the Mac's audio plays untouched: SoundControl only processes it while something needs it.
+
+| Compact, dark | Compact, light |
+|---|---|
+| ![Compact panel, dark theme](docs/panel-dark.png) | ![Compact panel, light theme](docs/panel-light.png) |
+
+## How it works
+
+- **No driver.** Per-app audio comes from Core Audio process taps (macOS 14.2+). Quit the app and the Mac plays directly again.
+- **Real-time safe.** Each app's audio runs through its own effect chain in the audio callback, which never waits for the interface. Everything leaves through a guard that fades in and out, clamps to full scale and turns bad samples into silence.
+- **Never silent while macOS asks.** Taps start unmuted and take over only once audio is flowing, so an open permission dialog can't leave the Mac without sound.
+- **Tested headless.** The tests measure the DSP (EQ gain at the band center, limiter release, Boost latency) and check that every control has a name for VoiceOver.
+
+It is a young, one-person project. Per-app effects, Bluetooth and AirPlay connections and plugin windows have had little testing on other Macs: [issues](https://github.com/JavierAnd0/SoundControl/issues) are welcome.
 
 ## Install
 

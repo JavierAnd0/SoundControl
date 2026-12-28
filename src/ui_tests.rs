@@ -17,7 +17,7 @@ fn harness_full() -> Harness<'static, SoundControlApp> {
             let out = &mut app.model.system_channels[0];
             out.effects = vec![
                 crate::model::EffectItem::Balance(Default::default()),
-                crate::model::EffectItem::TenBandEq(crate::model::TenBandEqConfig::with_preset("Small Speakers")),
+                crate::model::EffectItem::TenBandEq(crate::model::TenBandEqConfig::with_preset("Laptop Speakers")),
             ];
             out.fx_expanded = true;
             app.model.open_eq_editor = Some((true, 0, 1));
@@ -312,6 +312,10 @@ fn every_accent_keeps_text_readable() {
             for bg in [p.card_bg, p.outer_bg] {
                 assert!(contrast(p.accent_ink, bg) >= 4.5, "{a:?} ink on {bg:?} (dark {dark}): {:.2}", contrast(p.accent_ink, bg));
             }
+            // Secondary text on an open effects rack.
+            let r = p.in_rack();
+            let c = contrast(r.text_secondary, r.accent_row_bg);
+            assert!(c >= 4.5 || !dark, "{a:?} text on its rack: {c:.2}");
         }
     }
 }

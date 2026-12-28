@@ -137,6 +137,12 @@ fn main() -> eframe::Result<()> {
             if is_screenshot && args.iter().any(|a| a == "--devices") {
                 app.devices_screenshot = true;
             }
+            if is_screenshot && args.iter().any(|a| a == "--eq") {
+                let out = &mut app.model.system_channels[0];
+                out.effects = vec![model::EffectItem::TenBandEq(model::TenBandEqConfig::with_preset("Clear Voices"))];
+                out.fx_expanded = true;
+                app.model.open_eq_editor = Some((true, 0, 0));
+            }
             if is_screenshot && args.iter().any(|a| a == "--full") {
                 app.model.compact_mode = false;
                 app.model.apps_expanded = true;

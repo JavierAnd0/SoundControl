@@ -64,8 +64,9 @@
     {
       "name": "eq factory preset count",
       "group": "equalizer",
-      "value": 23,
-      "unit": "presets"
+      "value": 12,
+      "unit": "presets",
+      "estimated": true
     },
     {
       "name": "compressor lookahead frames",
