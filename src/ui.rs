@@ -506,6 +506,21 @@ impl SoundControlApp {
         }
     }
 
+    /// Send one system row's volume to macOS, leaving its device and the other rows alone.
+    fn push_row_volume(&mut self, i: usize) {
+        let dry = self.model.screenshot_mode;
+        self.local_change_at = std::time::Instant::now();
+        let ch = &self.model.system_channels[i];
+        if ch.id == "sys_effects" {
+            // Muted means alert volume 0; push_mute_changes sends the new volume on unmute.
+            if !ch.muted {
+                self.backend.set_alert_volume(ch.volume, dry);
+            }
+        } else if let Some(d) = self.model.devices.iter().find(|d| d.name == ch.device_name) {
+            self.backend.set_system_volume(&ch.id, d.id, ch.volume, dry);
+        }
+    }
+
     /// Write state.json when any saved setting changed, checked at most once a second.
     fn persist_if_changed(&mut self, ctx: &egui::Context) {
         if self.model.screenshot_mode {
@@ -1624,9 +1639,10 @@ impl SoundControlApp {
         let row_change = |me: &mut Self, name: &str, f: &mut dyn FnMut(&mut AudioSourceChannel) -> String| -> Result<String, String> {
             let (sys, i) = me.row_by_name(name)?;
             let ch = if sys { &mut me.model.system_channels[i] } else { &mut me.model.app_channels[i] };
+            let before = ch.volume;
             let msg = f(ch);
-            if sys {
-                me.push_system_rows(); // volume to macOS; mute goes out in push_mute_changes
+            if sys && ch.volume != before {
+                me.push_row_volume(i); // mute goes out in push_mute_changes
             }
             Ok(msg)
         };
@@ -2931,6 +2947,7 @@ impl SoundControlApp {
             let add_id = ui.make_persistent_id(format!("add_fx_{}_{}", is_system, ch_idx));
             let add_resp = pill_dropdown_button(ui, "Add Effect", pal);
             if add_resp.clicked() {
+                self.au_list = None; // read again, so a plugin installed since shows up
                 ui.memory_mut(|m| m.toggle_popup(add_id));
             }
             egui::popup_below_widget(

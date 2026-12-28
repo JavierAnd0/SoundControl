@@ -594,20 +594,19 @@ unsafe fn tap_views(bufs: &[objc2_core_audio_types::AudioBuffer], out: &mut [Opt
         let n = b.mNumberChannels.max(1) as usize;
         let frames = b.mDataByteSize as usize / 4 / n;
         let p = b.mData as *const f32;
+        let right = bufs.get(i + 1);
+        // Step past the whole tap even when a buffer is null, or the next app reads this one's channels.
+        i += if n >= 2 { 1 } else { 2 };
         if p.is_null() {
-            i += 1;
             continue;
         }
-        if n >= 2 {
-            *slot = Some(TapView { l: p, r: p.add(1), stride: n, frames });
-            i += 1;
-        } else if let Some(b2) = bufs.get(i + 1).filter(|b2| !b2.mData.is_null()) {
-            *slot = Some(TapView { l: p, r: b2.mData as *const f32, stride: 1, frames });
-            i += 2;
+        *slot = Some(if n >= 2 {
+            TapView { l: p, r: p.add(1), stride: n, frames }
+        } else if let Some(b2) = right.filter(|b2| !b2.mData.is_null()) {
+            TapView { l: p, r: b2.mData as *const f32, stride: 1, frames: frames.min(b2.mDataByteSize as usize / 4) }
         } else {
-            *slot = Some(TapView { l: p, r: p, stride: 1, frames });
-            i += 1;
-        }
+            TapView { l: p, r: p, stride: 1, frames }
+        });
     }
 }
 
@@ -854,8 +853,38 @@ pub fn watch_new_devices() {
 
 #[cfg(test)]
 mod tests {
-    use super::{Mixer, OutputGuard};
+    use super::{tap_views, Mixer, OutputGuard, TapView, MAX_APP_TAPS};
     use crate::audio_mac::MonitorDspParams;
+    use objc2_core_audio_types::AudioBuffer;
+
+    /// Each slot's (left, right) at frame 1, read the way the IOProc does.
+    fn slots(bufs: &[AudioBuffer]) -> Vec<Option<(f32, f32)>> {
+        let mut views: [Option<TapView>; MAX_APP_TAPS + 1] = [None; MAX_APP_TAPS + 1];
+        unsafe {
+            tap_views(bufs, &mut views);
+            views.iter().take(3).map(|v| v.map(|v| (*v.l.add(v.stride), *v.r.add(v.stride)))).collect()
+        }
+    }
+
+    #[test]
+    fn each_tap_reads_its_own_buffers() {
+        let buf = |ch: u32, d: &mut [f32]| AudioBuffer { mNumberChannels: ch, mDataByteSize: (d.len() * 4) as u32, mData: d.as_mut_ptr().cast() };
+        let null = |ch: u32| AudioBuffer { mNumberChannels: ch, mDataByteSize: 0, mData: std::ptr::null_mut() };
+        let (mut a, mut b) = ([0.0, 0.0, 1.0, 2.0], [0.0, 0.0, 3.0, 4.0]);
+        // Interleaved: one buffer per tap.
+        assert_eq!(slots(&[buf(2, &mut a), buf(2, &mut b)]), [Some((1.0, 2.0)), Some((3.0, 4.0)), None]);
+        // Two mono buffers per tap.
+        let (mut l1, mut r1, mut l2, mut r2) = ([0.0, 1.0], [0.0, 2.0], [0.0, 3.0], [0.0, 4.0]);
+        assert_eq!(slots(&[buf(1, &mut l1), buf(1, &mut r1), buf(1, &mut l2), buf(1, &mut r2)]), [Some((1.0, 2.0)), Some((3.0, 4.0)), None]);
+        // The device's own inputs come first and are skipped.
+        let mut mic = [0.0, 9.0];
+        let with_mic = [buf(1, &mut mic), buf(2, &mut a), buf(2, &mut b)];
+        assert_eq!(slots(&with_mic[1..]), [Some((1.0, 2.0)), Some((3.0, 4.0)), None]);
+        // A null buffer silences its own tap and never shifts the next one.
+        assert_eq!(slots(&[null(2), buf(2, &mut b)]), [None, Some((3.0, 4.0)), None]);
+        assert_eq!(slots(&[null(1), buf(1, &mut r1), buf(1, &mut l2), buf(1, &mut r2)]), [None, Some((3.0, 4.0)), None]);
+        assert_eq!(slots(&[buf(1, &mut l1), null(1), buf(1, &mut l2), buf(1, &mut r2)]), [Some((1.0, 1.0)), Some((3.0, 4.0)), None]);
+    }
 
     #[test]
     fn guard_fades_in_and_never_passes_full_scale() {

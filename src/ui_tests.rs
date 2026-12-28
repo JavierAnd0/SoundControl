@@ -473,3 +473,14 @@ fn input_and_sound_effects_offer_no_effects() {
     // Only Output's rack can add effects: the tap never runs the other system rows' chains.
     assert_eq!(h.query_all_by_label("Add Effect").count(), 1);
 }
+
+#[test]
+fn a_volume_link_leaves_the_devices_alone() {
+    let mut app = SoundControlApp::for_tests();
+    // Pushing every row would try to select this one too and warn that it's missing.
+    app.model.system_channels[1].device_name = "Unplugged Mic".into();
+    let cmd = crate::url_commands::parse("soundcontrol://volume?app=Output&value=40").unwrap();
+    app.apply_url_command(cmd).unwrap();
+    assert!((app.model.system_channels[0].volume - 0.4).abs() < 1e-6);
+    assert!(app.model.status_toast.is_none(), "the link touched another row: {:?}", app.model.status_toast);
+}
